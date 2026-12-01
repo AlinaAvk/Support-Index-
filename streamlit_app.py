@@ -64,6 +64,15 @@ st.markdown(
             border-bottom: 3px solid #ec4899 !important;
             box-shadow: inset 0 -3px 0 #ec4899 !important;
         }
+        .stMultiSelect [data-baseweb="tag"] {
+            background-color: #ec4899 !important;
+            color: #ffffff !important;
+        }
+        .stMultiSelect [data-baseweb="tag"] span,
+        .stMultiSelect [data-baseweb="tag"] svg {
+            color: #ffffff !important;
+            fill: #ffffff !important;
+        }
         .market-takeaway {
             color: #ec4899;
             background: color-mix(

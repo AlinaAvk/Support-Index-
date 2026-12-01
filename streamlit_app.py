@@ -244,7 +244,11 @@ with explore_tab:
     )
     wording_chart = (
         (wording_bars + wording_labels)
-        .properties(height=260, background=chart_background_color, padding=16)
+        .properties(
+            height=260,
+            background=chart_background_color,
+            padding={"left": 16, "right": 16, "top": 16, "bottom": 16},
+        )
         .configure_axis(
             labelColor=chart_text_color,
             titleColor=chart_text_color,
@@ -331,7 +335,11 @@ with explore_tab:
     )
     search_chart = (
         (search_bars + search_labels)
-        .properties(height=440, background=chart_background_color, padding=16)
+        .properties(
+            height=440,
+            background=chart_background_color,
+            padding={"left": 16, "right": 16, "top": 16, "bottom": 16},
+        )
         .configure_axis(
             labelColor=chart_text_color,
             titleColor=chart_text_color,

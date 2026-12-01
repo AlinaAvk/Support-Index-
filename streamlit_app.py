@@ -94,8 +94,9 @@ def load_data() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
 
 products, keywords, variants = load_data()
 is_dark_mode = st.context.theme.type == "dark"
-chart_text_color = "#f3f4f6" if is_dark_mode else "#262730"
-chart_grid_color = "#4b5563" if is_dark_mode else "#d1d5db"
+chart_text_color = "#ffffff" if is_dark_mode else "#111827"
+chart_grid_color = "#6b7280" if is_dark_mode else "#d1d5db"
+chart_background_color = "#111827" if is_dark_mode else "#ffffff"
 recovered = products[products["recovery_status"].eq("Estimate recovered")].copy()
 nickname_recovery_rate = variants.loc[
     variants["variant_type"].eq("Nickname"), "search_recovery_rate"
@@ -190,7 +191,13 @@ with explore_tab:
                 axis=alt.Axis(
                     format=".0%",
                     grid=True,
+                    labelFontSize=14,
+                    labelFontWeight="bold",
+                    labelPadding=8,
                     labelColor=chart_text_color,
+                    titleFontSize=15,
+                    titleFontWeight="bold",
+                    titlePadding=16,
                     titleColor=chart_text_color,
                     gridColor=chart_grid_color,
                     domainColor=chart_grid_color,
@@ -204,6 +211,8 @@ with explore_tab:
                 sort="-x",
                 axis=alt.Axis(
                     labelLimit=260,
+                    labelFontSize=14,
+                    labelFontWeight="bold",
                     labelPadding=10,
                     labelColor=chart_text_color,
                     domainColor=chart_grid_color,
@@ -235,7 +244,7 @@ with explore_tab:
     )
     wording_chart = (
         (wording_bars + wording_labels)
-        .properties(height=260, background="transparent")
+        .properties(height=260, background=chart_background_color, padding=16)
         .configure_axis(
             labelColor=chart_text_color,
             titleColor=chart_text_color,
@@ -269,7 +278,13 @@ with explore_tab:
                 axis=alt.Axis(
                     format="~s",
                     grid=True,
+                    labelFontSize=14,
+                    labelFontWeight="bold",
+                    labelPadding=8,
                     labelColor=chart_text_color,
+                    titleFontSize=15,
+                    titleFontWeight="bold",
+                    titlePadding=16,
                     titleColor=chart_text_color,
                     gridColor=chart_grid_color,
                     domainColor=chart_grid_color,
@@ -282,6 +297,8 @@ with explore_tab:
                 sort="-x",
                 axis=alt.Axis(
                     labelLimit=500,
+                    labelFontSize=13,
+                    labelFontWeight="bold",
                     labelPadding=12,
                     labelColor=chart_text_color,
                     domainColor=chart_grid_color,
@@ -314,7 +331,7 @@ with explore_tab:
     )
     search_chart = (
         (search_bars + search_labels)
-        .properties(height=440, background="transparent")
+        .properties(height=440, background=chart_background_color, padding=16)
         .configure_axis(
             labelColor=chart_text_color,
             titleColor=chart_text_color,

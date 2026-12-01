@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -17,22 +18,66 @@ st.set_page_config(
 st.markdown(
     """
     <style>
+        :root {color-scheme: light dark;}
         .block-container {max-width: 1180px; padding-top: 2rem; padding-bottom: 3rem;}
         [data-testid="stMetric"] {
-            background: #fff7fb;
-            border: 1px solid #f3d9e7;
+            background: var(--secondary-background-color);
+            border: 1px solid color-mix(in srgb, var(--primary-color) 38%, transparent);
             border-radius: 14px;
             padding: 14px 16px;
+            color: var(--text-color);
         }
         .finding {
-            background: linear-gradient(90deg, #fff2f8, #f3f0ff);
-            border-left: 4px solid #d63384;
+            background: color-mix(
+                in srgb,
+                var(--secondary-background-color) 86%,
+                var(--primary-color) 14%
+            );
+            border-left: 4px solid var(--primary-color);
             border-radius: 10px;
             padding: 0.7rem 1rem;
             margin: 0.4rem 0 1rem 0;
             font-size: 0.94rem;
+            color: var(--text-color);
         }
-        .small-note {color: #626262; font-size: 0.9rem;}
+        .project-subtitle {
+            color: var(--text-color);
+            margin-top: -0.75rem;
+            margin-bottom: 1rem;
+        }
+        .small-note {
+            color: color-mix(in srgb, var(--text-color) 76%, transparent);
+            font-size: 0.9rem;
+        }
+        .stTabs [data-baseweb="tab-highlight"],
+        .stTabs [role="tablist"] [data-baseweb="tab-highlight"] {
+            background: #ec4899 !important;
+            background-color: #ec4899 !important;
+        }
+        .stTabs [role="tab"][aria-selected="true"],
+        .stTabs [role="tab"][aria-selected="true"] *,
+        .stTabs button[aria-selected="true"],
+        .stTabs button[aria-selected="true"] * {
+            color: #ec4899 !important;
+        }
+        .stTabs [role="tab"][aria-selected="true"] {
+            border-bottom: 3px solid #ec4899 !important;
+            box-shadow: inset 0 -3px 0 #ec4899 !important;
+        }
+        .market-takeaway {
+            color: #ec4899;
+            background: color-mix(
+                in srgb,
+                var(--secondary-background-color) 86%,
+                #ec4899 14%
+            );
+            border: 1px solid color-mix(in srgb, #ec4899 55%, transparent);
+            border-left: 4px solid #ec4899;
+            border-radius: 8px;
+            padding: 0.85rem 1rem;
+            margin-top: 1rem;
+            font-weight: 600;
+        }
     </style>
     """,
     unsafe_allow_html=True,
@@ -48,6 +93,9 @@ def load_data() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
 
 
 products, keywords, variants = load_data()
+is_dark_mode = st.context.theme.type == "dark"
+chart_text_color = "#f3f4f6" if is_dark_mode else "#262730"
+chart_grid_color = "#4b5563" if is_dark_mode else "#d1d5db"
 recovered = products[products["recovery_status"].eq("Estimate recovered")].copy()
 nickname_recovery_rate = variants.loc[
     variants["variant_type"].eq("Nickname"), "search_recovery_rate"
@@ -65,14 +113,20 @@ recovered_loves = int(recovered["loves_count"].sum())
 recovered_brand_count = recovered["brand_name"].nunique()
 top_search_midpoint = recovered["search_midpoint"].max()
 
-st.title("💄 The Sephora Nickname Gap")
-st.caption("How customer wording affects measured product search interest")
+st.title("The Sephora Nickname Gap")
+st.markdown(
+    '<p class="project-subtitle">How customer wording affects measured product search interest</p>',
+    unsafe_allow_html=True,
+)
 
 metric_1, metric_2, metric_3, metric_4 = st.columns(4)
 metric_1.metric(
     "Nickname share",
-    f"{nickname_share_of_measurable:.1%}",
-    help="33 of the 34 alternate searches with an estimate were nicknames.",
+    "33/34",
+    help=(
+        "Of the 34 searches that returned a measurable estimate, 33 were nicknames, "
+        "1 used consumer language, and 0 used official product names."
+    ),
 )
 metric_2.metric(
     "Total Product Likes",
@@ -93,178 +147,259 @@ metric_4.metric(
 st.markdown(
     f"""
     <div class="finding">
-      <strong>🔎 Main finding:</strong> Nicknames raise measurable discoverability up to
+      <strong>🔎 Main finding:</strong> Searching by nickname raises measurable product discoverability up to
       <strong>{nickname_recovery_rate:.1%}</strong>.
     </div>
     """,
     unsafe_allow_html=True,
 )
 
-with st.sidebar:
-    st.header("🛍️ Explore the products")
-    category_options = sorted(products["primary_category"].dropna().unique())
-    selected_categories = st.multiselect("Category", category_options)
-
-    brand_options = sorted(products["brand_name"].dropna().unique())
-    selected_brands = st.multiselect("Brand", brand_options)
-
-    status_options = ["Estimate recovered", "Still no estimate"]
-    selected_statuses = st.multiselect("Result", status_options, default=status_options)
-    product_search = st.text_input("Search product or keyword", placeholder="Try: blush, Tatcha, lip stain")
-    st.caption("Filters affect the product explorer below.")
-
-filtered = products.copy()
-if selected_categories:
-    filtered = filtered[filtered["primary_category"].isin(selected_categories)]
-if selected_brands:
-    filtered = filtered[filtered["brand_name"].isin(selected_brands)]
-if selected_statuses:
-    filtered = filtered[filtered["recovery_status"].isin(selected_statuses)]
-if product_search:
-    needle = product_search.casefold()
-    searchable = (
-        filtered["brand_name"].fillna("")
-        + " "
-        + filtered["product_name"].fillna("")
-        + " "
-        + filtered["best_keyword"].fillna("")
-    ).str.casefold()
-    filtered = filtered[searchable.str.contains(needle, regex=False)]
-
 explore_tab, meaning_tab, method_tab = st.tabs(
     ["📊 Explore", "💡 Why it matters", "🧪 Method"]
 )
 
 with explore_tab:
-    left, right = st.columns([1, 1.25])
-
-    with left:
-        st.subheader("Which product wording worked?")
-        wording_results = pd.concat(
-            [
-                pd.DataFrame(
-                    {
-                        "variant_type": ["Official product name"],
-                        "search_recovery_rate": [0.0],
-                    }
-                ),
-                variants.loc[
-                    ~variants["variant_type"].eq("Abbreviated"),
-                    ["variant_type", "search_recovery_rate"],
-                ],
-            ],
-            ignore_index=True,
-        )
-        variant_chart = wording_results.set_index("variant_type")[
-            ["search_recovery_rate"]
-        ].copy()
-        variant_chart.columns = ["Recovery rate"]
-        variant_chart = variant_chart.sort_values("Recovery rate", ascending=False)
-        st.bar_chart(variant_chart, color="#d63384", horizontal=True)
-        st.caption(
-            "Nickname searches recovered 33 products while consumer language searches recovered "
-            "only 1 and official product names recovered 0."
-        )
-
-    with right:
-        st.subheader("Largest recovered search estimates")
-        top_search = (
-            recovered.nlargest(10, "search_midpoint")
-            .assign(label=lambda frame: frame["brand_name"] + " — " + frame["best_keyword"])
-            .set_index("label")[["search_midpoint"]]
-            .sort_values("search_midpoint")
-        )
-        top_search.columns = ["Estimated monthly searches (midpoint)"]
-        st.bar_chart(top_search, color="#7c3aed", horizontal=True)
-        st.caption(
-            "Values are based on the midpoint of TikTok's estimated monthly search range."
-        )
-
-    st.subheader(f"Product explorer · {len(filtered):,} products")
-    display = filtered[
+    st.subheader("Which product wording worked?")
+    st.markdown("**Product wording**")
+    wording_results = pd.concat(
         [
-            "brand_name",
-            "product_name",
-            "primary_category",
-            "loves_count",
-            "recovery_status",
-            "best_keyword",
-            "avg_monthly_searches_range",
-            "three_month_change",
-            "yoy_change",
-        ]
-    ].rename(
-        columns={
-            "brand_name": "Brand",
-            "product_name": "Product",
-            "primary_category": "Category",
-            "loves_count": "Sephora Loves",
-            "recovery_status": "Result",
-            "best_keyword": "Winning nickname",
-            "avg_monthly_searches_range": "TikTok monthly estimate",
-            "three_month_change": "3-month change",
-            "yoy_change": "YoY change",
-        }
+            pd.DataFrame(
+                {
+                    "variant_type": ["Official product name"],
+                    "search_recovery_rate": [0.0],
+                    "products_recovered": [0],
+                }
+            ),
+            variants.loc[
+                ~variants["variant_type"].eq("Abbreviated"),
+                ["variant_type", "search_recovery_rate", "products_recovered"],
+            ],
+        ],
+        ignore_index=True,
     )
-    st.dataframe(
-        display,
-        hide_index=True,
-        use_container_width=True,
-        column_config={
-            "Sephora Loves": st.column_config.NumberColumn(format="localized"),
-            "3-month change": st.column_config.NumberColumn(format="percent"),
-            "YoY change": st.column_config.NumberColumn(format="percent"),
-        },
+    wording_results["rate_label"] = wording_results["search_recovery_rate"].map(
+        lambda value: f"{value:.1%}"
+    )
+    wording_bars = (
+        alt.Chart(wording_results)
+        .mark_bar(color="#ec4899", cornerRadiusEnd=5, size=34)
+        .encode(
+            x=alt.X(
+                "search_recovery_rate:Q",
+                title="Share of 204 products with a measurable TikTok estimate",
+                axis=alt.Axis(
+                    format=".0%",
+                    grid=True,
+                    labelColor=chart_text_color,
+                    titleColor=chart_text_color,
+                    gridColor=chart_grid_color,
+                    domainColor=chart_grid_color,
+                    tickColor=chart_grid_color,
+                ),
+                scale=alt.Scale(domain=[0, 0.2]),
+            ),
+            y=alt.Y(
+                "variant_type:N",
+                title=None,
+                sort="-x",
+                axis=alt.Axis(
+                    labelLimit=260,
+                    labelPadding=10,
+                    labelColor=chart_text_color,
+                    domainColor=chart_grid_color,
+                    tickColor=chart_grid_color,
+                ),
+            ),
+            tooltip=[
+                alt.Tooltip("variant_type:N", title="Wording"),
+                alt.Tooltip("products_recovered:Q", title="Products recovered", format=","),
+                alt.Tooltip("search_recovery_rate:Q", title="Recovery rate", format=".1%"),
+            ],
+        )
+    )
+    wording_labels = (
+        alt.Chart(wording_results)
+        .mark_text(
+            align="left",
+            baseline="middle",
+            dx=7,
+            fontSize=14,
+            fontWeight="bold",
+            color=chart_text_color,
+        )
+        .encode(
+            x="search_recovery_rate:Q",
+            y=alt.Y("variant_type:N", sort="-x"),
+            text="rate_label:N",
+        )
+    )
+    wording_chart = (
+        (wording_bars + wording_labels)
+        .properties(height=260, background="transparent")
+        .configure_axis(
+            labelColor=chart_text_color,
+            titleColor=chart_text_color,
+            gridColor=chart_grid_color,
+            domainColor=chart_grid_color,
+            tickColor=chart_grid_color,
+        )
+        .configure_view(strokeOpacity=0)
+    )
+    st.altair_chart(wording_chart, width="stretch", theme=None)
+    st.caption(
+        "Nickname searches recovered 33 products while consumer language searches recovered "
+        "only 1 and official product names recovered 0."
+    )
+
+    st.subheader("Largest recovered search estimates")
+    top_search = recovered.nlargest(10, "search_midpoint").assign(
+        label=lambda frame: frame["brand_name"] + " — " + frame["best_keyword"],
+        search_label=lambda frame: frame["search_midpoint"].map(
+            lambda value: f"{value / 1_000:.1f}K"
+        ),
+    )
+    st.markdown("**Brand, product, and successful search wording**")
+    search_bars = (
+        alt.Chart(top_search)
+        .mark_bar(color="#ec4899", cornerRadiusEnd=5, size=25)
+        .encode(
+            x=alt.X(
+                "search_midpoint:Q",
+                title="Estimated monthly searches (range midpoint)",
+                axis=alt.Axis(
+                    format="~s",
+                    grid=True,
+                    labelColor=chart_text_color,
+                    titleColor=chart_text_color,
+                    gridColor=chart_grid_color,
+                    domainColor=chart_grid_color,
+                    tickColor=chart_grid_color,
+                ),
+            ),
+            y=alt.Y(
+                "label:N",
+                title=None,
+                sort="-x",
+                axis=alt.Axis(
+                    labelLimit=500,
+                    labelPadding=12,
+                    labelColor=chart_text_color,
+                    domainColor=chart_grid_color,
+                    tickColor=chart_grid_color,
+                ),
+            ),
+            tooltip=[
+                alt.Tooltip("brand_name:N", title="Brand"),
+                alt.Tooltip("product_name:N", title="Official product name"),
+                alt.Tooltip("best_keyword:N", title="Successful wording"),
+                alt.Tooltip("search_midpoint:Q", title="Monthly search midpoint", format=","),
+            ],
+        )
+    )
+    search_labels = (
+        alt.Chart(top_search)
+        .mark_text(
+            align="left",
+            baseline="middle",
+            dx=7,
+            fontSize=13,
+            fontWeight="bold",
+            color=chart_text_color,
+        )
+        .encode(
+            x="search_midpoint:Q",
+            y=alt.Y("label:N", sort="-x"),
+            text="search_label:N",
+        )
+    )
+    search_chart = (
+        (search_bars + search_labels)
+        .properties(height=440, background="transparent")
+        .configure_axis(
+            labelColor=chart_text_color,
+            titleColor=chart_text_color,
+            gridColor=chart_grid_color,
+            domainColor=chart_grid_color,
+            tickColor=chart_grid_color,
+        )
+        .configure_view(strokeOpacity=0)
+    )
+    st.altair_chart(search_chart, width="stretch", theme=None)
+    st.caption(
+        "Values are based on the midpoint of TikTok's estimated monthly search range."
     )
 
 with meaning_tab:
     st.subheader("What Does the Nickname Effect Mean?")
-    st.write(
-        "A product can be famous while its formal catalog name is almost invisible in keyword data. "
-        "For example, **Rare Beauty Soft Pinch Liquid Blush** returned no estimate under the longer "
-        "product wording, while **“rare beauty blush”** returned **10K–25K monthly searches**."
+    st.markdown(
+        """
+        A product can be famous while its formal catalog name is almost invisible in keyword data.
+
+        **Example:** **Rare Beauty Soft Pinch Liquid Blush** returned no estimate under the longer
+        product wording, while **“rare beauty blush”** returned **10K–25K monthly searches**.
+        """
     )
     st.write(
-        "This suggests that discoverability lives in a translation layer between the catalog and the "
-        "customer. The company does not need to rename the product. It can map the nickname behind the "
-        "official name."
+        "This means that discoverability lives in a translation layer between official product listings "
+        "and the language customers use."
     )
 
     st.markdown(
         """
         **Where this can be used:**
 
-        - Add winning nicknames as synonyms in Sephora and brand-site search.
-        - Use them as paid-search and TikTok campaign seed keywords.
-        - Put them in creator briefs so videos match the language customers type.
-        - Track them in social listening instead of monitoring only official product names.
-        - Keep the formal catalog title for accuracy while storing consumer language as metadata.
+        - Detect emerging product and category demand that formal-name monitoring may miss.
+        - Analyze recurring nickname terms across brands and categories to identify the product
+          formats, benefits, and features shaping consumer interest.
+        - Compare formal-name and consumer-language visibility to estimate how much product
+          attention catalog-based tracking leaves unmeasured.
+        - Include consumer wording in competitor tracking and trend reports so market analysis
+          reflects the language shoppers actually use.
+        - Compare online search momentum with Sephora product likes/a company's most “popular”
+          products to distinguish established popularity from products gaining attention now.
         """
     )
 
-    st.info(
-        "The analysis shows that the wording changes measurable discoverability."
+    st.markdown(
+        """
+        <div class="market-takeaway">
+          Understanding the nickname gap is important to market analysis because consumer wording
+          can reveal demand and emerging trends that official product names miss.
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
 with method_tab:
-    st.subheader("How the test worked")
+    st.subheader("Analysis Method")
     st.markdown(
         """
-        1. Start with **204 high-Loves Sephora products** that had no TikTok estimate in the earlier test.
+        1. Start with **204 high-Loves Sephora products** that earlier had no consumer search estimates.
         2. Create three searches per product: an abbreviation, a likely consumer nickname, and a
            consumer-language phrase ending in “review.”
-        3. Upload **604 unique phrases** to TikTok Keyword Planner for the United States.
-        4. Join TikTok's export back to all **612 product-to-phrase mappings**.
-        5. Count a product as recovered when at least one alternate phrase receives an estimate.
+        3. Upload **612 total unique phrases** to describe the products into TikTok Keyword Planner.
+           After removing duplicate names, look for total consumer searches for each possible product name.
+        4. Use **data-matching** to connect TikTok's export to all **612 product-to-phrase mappings**,
+           then **fact-check** the results to confirm every tested record is accounted for.
+        5. Compare official-name and nickname searches to identify products that receive a measurable
+           search estimate under a nickname even when their official product name receives none.
+        6. Compare the estimated number of monthly searches for each nickname with the corresponding
+           official product name to measure the difference in product discoverability.
+        7. Use **data analysis** to examine the combined results, understand how consumer language
+           shapes product attention, and identify what nickname search patterns reveal about emerging
+           consumer and market trends.
         """
     )
 
-    st.success("✅ No missing records: all 612 mappings joined exactly to TikTok's export.")
-    st.caption(
-        "Sephora Loves come from the March 2023 product snapshot. TikTok estimates were exported "
-        "October 12, 2026. The two metrics measure attention in different systems and periods."
+    st.markdown(
+        """
+        <div class="market-takeaway">
+          <strong>No missing records:</strong> all 612 mappings joined exactly to TikTok's export.
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
 st.divider()
-st.caption("💄 Sephora × TikTok search-language prototype · built as a simple first version")
+st.caption("The Sephora Nickname Gap — Alina Avkshtol")
 

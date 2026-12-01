@@ -155,8 +155,8 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-explore_tab, meaning_tab, method_tab = st.tabs(
-    ["📊 Explore", "💡 Why it matters", "🧪 Method"]
+explore_tab, meaning_tab, method_tab, cases_tab = st.tabs(
+    ["📊 Explore", "💡 Why it matters", "🧪 Method", "🔎 Product Explorer"]
 )
 
 with explore_tab:
@@ -423,6 +423,106 @@ with method_tab:
         </div>
         """,
         unsafe_allow_html=True,
+    )
+
+with cases_tab:
+    st.subheader("Product Explorer")
+    st.write(
+        "Search and filter the 204 product cases to compare official product names with the "
+        "consumer wording that produced measurable TikTok search estimates."
+    )
+
+    category_options = sorted(products["primary_category"].dropna().unique())
+    brand_options = sorted(products["brand_name"].dropna().unique())
+    status_options = ["Estimate recovered", "Still no estimate"]
+
+    filter_left, filter_middle, filter_right = st.columns(3)
+    with filter_left:
+        product_search = st.text_input(
+            "Search a product, brand, or nickname",
+            placeholder="Try: blush, Tatcha, lip stain",
+            key="product_explorer_search",
+        )
+    with filter_middle:
+        selected_categories = st.multiselect(
+            "Category",
+            category_options,
+            key="product_explorer_categories",
+        )
+    with filter_right:
+        selected_brands = st.multiselect(
+            "Brand",
+            brand_options,
+            key="product_explorer_brands",
+        )
+
+    selected_statuses = st.multiselect(
+        "TikTok search result",
+        status_options,
+        default=status_options,
+        key="product_explorer_statuses",
+    )
+
+    filtered = products.copy()
+    if product_search:
+        needle = product_search.casefold()
+        searchable = (
+            filtered["brand_name"].fillna("")
+            + " "
+            + filtered["product_name"].fillna("")
+            + " "
+            + filtered["best_keyword"].fillna("")
+        ).str.casefold()
+        filtered = filtered[searchable.str.contains(needle, regex=False)]
+    if selected_categories:
+        filtered = filtered[filtered["primary_category"].isin(selected_categories)]
+    if selected_brands:
+        filtered = filtered[filtered["brand_name"].isin(selected_brands)]
+    if selected_statuses:
+        filtered = filtered[filtered["recovery_status"].isin(selected_statuses)]
+    else:
+        filtered = filtered.iloc[0:0]
+
+    recovered_in_view = int(filtered["recovery_status"].eq("Estimate recovered").sum())
+    st.markdown(
+        f"**{len(filtered):,} cases shown** · **{recovered_in_view:,}** with a measurable estimate"
+    )
+
+    display = filtered[
+        [
+            "brand_name",
+            "product_name",
+            "primary_category",
+            "loves_count",
+            "recovery_status",
+            "best_keyword",
+            "avg_monthly_searches_range",
+            "three_month_change",
+            "yoy_change",
+        ]
+    ].rename(
+        columns={
+            "brand_name": "Brand",
+            "product_name": "Official product name",
+            "primary_category": "Category",
+            "loves_count": "Product likes",
+            "recovery_status": "Search result",
+            "best_keyword": "Successful consumer wording",
+            "avg_monthly_searches_range": "Estimated monthly searches",
+            "three_month_change": "3-month change",
+            "yoy_change": "YoY change",
+        }
+    )
+    st.dataframe(
+        display,
+        hide_index=True,
+        width="stretch",
+        height=520,
+        column_config={
+            "Product likes": st.column_config.NumberColumn(format="localized"),
+            "3-month change": st.column_config.NumberColumn(format="percent"),
+            "YoY change": st.column_config.NumberColumn(format="percent"),
+        },
     )
 
 st.divider()

@@ -64,12 +64,15 @@ st.markdown(
             border-bottom: 3px solid #ec4899 !important;
             box-shadow: inset 0 -3px 0 #ec4899 !important;
         }
-        .stMultiSelect [data-baseweb="tag"] {
+        [data-testid="stMultiSelect"] [data-tag],
+        .stMultiSelect [data-tag] {
+            background: #ec4899 !important;
             background-color: #ec4899 !important;
             color: #ffffff !important;
         }
-        .stMultiSelect [data-baseweb="tag"] span,
-        .stMultiSelect [data-baseweb="tag"] svg {
+        [data-testid="stMultiSelect"] [data-tag] span,
+        [data-testid="stMultiSelect"] [data-tag] button,
+        [data-testid="stMultiSelect"] [data-tag] svg {
             color: #ffffff !important;
             fill: #ffffff !important;
         }

@@ -18,7 +18,12 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-        :root {color-scheme: light dark;}
+        :root {color-scheme: dark;}
+        html, body, .stApp, [data-testid="stAppViewContainer"] {
+            background-color: #0e1117 !important;
+            color: #fafafa !important;
+        }
+        #MainMenu {display: none !important;}
         .block-container {max-width: 1180px; padding-top: 2rem; padding-bottom: 3rem;}
         [data-testid="stMetric"] {
             background: var(--secondary-background-color);
@@ -105,10 +110,9 @@ def load_data() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
 
 
 products, keywords, variants = load_data()
-is_dark_mode = st.context.theme.type == "dark"
-chart_text_color = "#ffffff" if is_dark_mode else "#111827"
-chart_grid_color = "#6b7280" if is_dark_mode else "#d1d5db"
-chart_background_color = "#111827" if is_dark_mode else "#ffffff"
+chart_text_color = "#ffffff"
+chart_grid_color = "#6b7280"
+chart_background_color = "#111827"
 recovered = products[products["recovery_status"].eq("Estimate recovered")].copy()
 nickname_recovery_rate = variants.loc[
     variants["variant_type"].eq("Nickname"), "search_recovery_rate"

@@ -542,8 +542,8 @@ with cases_tab:
     )
 
 st.divider()
-st.caption("The Sephora Nickname Gap — Alina Avkshtol")
-st.markdown(
-    "**Source code:** [View this project on GitHub](https://github.com/AlinaAvk/Support-Index-)"
+st.caption(
+    "The Sephora Nickname Gap — Alina Avkshtol · "
+    "[View this project on GitHub](https://github.com/AlinaAvk/Support-Index-)"
 )
 
